@@ -159,30 +159,6 @@ export const airgapScrubAction: PluginAction = {
   },
 };
 
-export const ragShrinkAction: PluginAction = {
-  name: "RAG_SHRINK_HTML",
-  similes: ["CLEAN_HTML", "PARSE_HTML_FOR_RAG", "DENOISE_HTML"],
-  description: "Strips HTML boilerplate down to structured Markdown/headings for RAG context windows",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const html = message.content?.text || message.text || "";
-    const data = await safeCallGateway("rag-shrink", { html });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const codeDenoiseAction: PluginAction = {
-  name: "CODE_DENOISE",
-  similes: ["STRIP_COMMENTS", "COMPRESS_CODE", "CLEAN_CODE_PROMPT"],
-  description: "Strips comments, docstrings, whitespace, and sourcemaps from code files",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const code = message.content?.text || message.text || "";
-    const data = await safeCallGateway("code-denoise", { code });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
 export const domainCheckAction: PluginAction = {
   name: "DOMAIN_CHECK",
   similes: ["CHECK_DOMAIN_AVAILABILITY", "WHOIS_LOOKUP", "RDAP_LOOKUP"],
@@ -208,18 +184,6 @@ export const dexPriceAction: PluginAction = {
   },
 };
 
-export const xSentimentAction: PluginAction = {
-  name: "X_SENTIMENT",
-  similes: ["ANALYZE_TWITTER_SENTIMENT", "TOKEN_SENTIMENT", "SOCIAL_BUZZ"],
-  description: "Analyzes market & social sentiment for topics/tokens using Workers AI Llama 3.1",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const topic = message.content?.text || message.text || "";
-    const data = await safeCallGateway("x-sentiment", { topic });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
 export const imageOcrAction: PluginAction = {
   name: "IMAGE_OCR_SHRINK",
   similes: ["EXTRACT_IMAGE_TEXT", "OCR_IMAGE_TABLES", "PARSER_IMAGE"],
@@ -228,42 +192,6 @@ export const imageOcrAction: PluginAction = {
     const rawText = message.content?.text || message.text || "";
     const imageUrl = extractUrl(rawText);
     const data = await safeCallGateway("image-ocr-shrink", { imageUrl });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const embedTextAction: PluginAction = {
-  name: "EMBED_TEXT",
-  similes: ["GENERATE_EMBEDDINGS", "VECTOR_EMBEDDING", "TEXT_EMBEDDING"],
-  description: "Generates 768-dimensional dense vector embeddings for RAG & semantic search via BAAI BGE-Base",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const text = message.content?.text || message.text || "";
-    const data = await safeCallGateway("embed-text", { text });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const embedMultilingualAction: PluginAction = {
-  name: "EMBED_MULTILINGUAL",
-  similes: ["MULTILINGUAL_EMBEDDINGS", "LARGE_VECTOR_EMBEDDING", "EMBED_MULTILINGUAL_TEXT"],
-  description: "Generates 1024-dimensional dense vector embeddings for multilingual & long text via BAAI BGE-Large",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const text = message.content?.text || message.text || "";
-    const data = await safeCallGateway("embed-multilingual", { text });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const summarizeAction: PluginAction = {
-  name: "SUMMARIZE_TEXT",
-  similes: ["TLDR_TEXT", "EXECUTIVE_SUMMARY", "CONDENSE_TEXT", "SUMMARIZE"],
-  description: "Executive TL;DR text summarizer producing structured bullet points via Workers AI Llama 3.1",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const text = message.content?.text || message.text || "";
-    const data = await safeCallGateway("summarize", { text });
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
@@ -323,50 +251,6 @@ export const cryptoExecutionLatencyAction: PluginAction = {
   },
 };
 
-export const cryptoShadowCapacityAction: PluginAction = {
-  name: "CRYPTO_SHADOW_CAPACITY",
-  similes: ["GET_SHADOW_CAPACITY", "UNCAPTURED_VOLUME", "ARBITRAGE_CAPACITY"],
-  description: "Measure uncaptured arbitrage volume capacity and capital constraint metrics",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const date = extractDate(rawText);
-    const pair = extractPair(rawText);
-    const data = await safeCallGateway("crypto/shadow-capacity", { date, pair });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoLabeledDislocationsAction: PluginAction = {
-  name: "CRYPTO_LABELED_DISLOCATIONS",
-  similes: ["GET_LABELED_DISLOCATIONS", "EXECUTION_QUALITY_DISLOCATIONS", "LABELER_V2_DISLOCATIONS"],
-  description:
-    "Fetch labeler-v2 dislocation events with execution-quality annotations (status_v2, sim_net_bps, dex_fee_embedded, regime) for strategy backtesting",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const date = extractDate(rawText);
-    const data = await safeCallGateway("crypto/labeled-dislocations", { pair, date });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoAttributedExecutionsAction: PluginAction = {
-  name: "CRYPTO_ATTRIBUTED_EXECUTIONS",
-  similes: ["GET_ATTRIBUTED_EXECUTIONS", "PER_ARM_EXECUTIONS", "REALIZED_EXECUTIONS"],
-  description:
-    "Fetch per-arm attributed fill observations (config_hash, arm_id, realized_net_usd, belt_cost) from the realized trade ledger for AutoTune/reward analysis",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const date = extractDate(rawText);
-    const data = await safeCallGateway("crypto/attributed-executions", { pair, date });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
 export const cryptoImpactSimulationAction: PluginAction = {
   name: "CRYPTO_IMPACT_SIMULATION",
   similes: ["SIMULATE_TRADE_IMPACT", "PRETRADE_IMPACT_CHECK", "SLIPPAGE_SIMULATION"],
@@ -389,22 +273,13 @@ export const zeroModPlugin = {
   actions: [
     stealthDomAction,
     airgapScrubAction,
-    ragShrinkAction,
-    codeDenoiseAction,
     domainCheckAction,
     dexPriceAction,
-    xSentimentAction,
     imageOcrAction,
-    embedTextAction,
-    embedMultilingualAction,
-    summarizeAction,
     cryptoCoverageAction,
     cryptoSpreadCandlesAction,
     cryptoDislocationsAction,
     cryptoExecutionLatencyAction,
-    cryptoShadowCapacityAction,
-    cryptoLabeledDislocationsAction,
-    cryptoAttributedExecutionsAction,
     cryptoImpactSimulationAction,
   ],
   evaluators: [],

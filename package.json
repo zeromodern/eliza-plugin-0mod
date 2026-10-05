@@ -1,6 +1,6 @@
 {
   "name": "@zeromodern/eliza-plugin-0mod",
-  "version": "1.5.0",
+  "version": "2.0.1",
   "description": "ElizaOS plugin that exposes 0mod API Gateway tools as Eliza actions",
   "main": "build/index.js",
   "module": "build/index.js",
@@ -23,7 +23,8 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "test": "npm run build && node test/smoke.mjs"
   },
   "keywords": [
     "elizaos",
@@ -44,7 +45,6 @@
     "url": "https://github.com/zeromodern/eliza-plugin-0mod/issues"
   },
   "dependencies": {
-    "@elizaos/core": "^0.1.0",
     "@x402/core": "^2.21.0",
     "@x402/evm": "^2.21.0",
     "@x402/fetch": "^2.21.0",
