@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/@zeromodern/eliza-plugin-0mod?style=flat-square)](https://www.npmjs.com/package/@zeromodern/eliza-plugin-0mod) [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=flat-square)](https://www.typescriptlang.org/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-[ElizaOS](https://github.com/elizaos/eliza) plugin that exposes [0mod API Gateway](https://api.0mod.com) edge tools as Eliza bot actions. HTTP 402 micropayments on Base EVM are handled automatically.
+[ElizaOS](https://github.com/elizaos/eliza) plugin delivering **institutional CEX-DEX crypto arbitrage and real-time execution telemetry** alongside modular edge developer tools as autonomous Eliza bot actions. Per-call micropayments are settled on Base USDC via HTTP 402.
 
 ## Wallet & Network Prerequisites
 
@@ -75,18 +75,23 @@ See [`examples/dislocation_swap_guard.ts`](./examples/dislocation_swap_guard.ts)
 
 > 💡 **Pricing**: For live per-call pricing and endpoint status across all actions, visit [api.0mod.com](https://api.0mod.com) or fetch `https://api.0mod.com/api/v1/discovery`.
 
+### Institutional Crypto Telemetry & Execution Analytics
 | Action Name | Description | Price | Input Payload Example |
 | :--- | :--- | :--- | :--- |
-| `STEALTH_DOM_FETCH` | Headless web page fetch from Cloudflare edge | dynamic | `{ "text": "https://example.com" }` |
-| `AIRGAP_PII_SCRUB` | Redact SSN, phone, email, ZIP via Workers AI | dynamic | `{ "text": "Call me at 555-0199" }` |
-| `DOMAIN_CHECK` | Query RDAP registry for domain availability | dynamic | `{ "text": "example.com" }` |
-| `DEX_PRICE_SUMMARY` | Real-time DEX token price, volume, liquidity | dynamic | `{ "text": "USDC" }` |
-| `IMAGE_OCR_SHRINK` | Vision OCR text and table extraction | dynamic | `{ "text": "https://..." }` |
-| `CRYPTO_COVERAGE` | Check data coverage, supported pairs, and date boundaries | dynamic | `{ "text": "coverage for AERO/USD" }` |
-| `CRYPTO_SPREAD_CANDLES` | Fetch cross-venue CEX-DEX spread candles (OHLC) | dynamic | `{ "text": "spread candles AERO/USD 2026-09-14" }` |
-| `CRYPTO_DISLOCATIONS` | Fetch cross-venue market dislocation and spread arbitrage events | dynamic | `{ "text": "dislocations AERO/USD 2026-09-14" }` |
-| `CRYPTO_EXECUTION_LATENCY` | Benchmark cross-venue execution speed, venue latencies, and fill rates | dynamic | `{ "text": "latency benchmarks 2026-09-14" }` |
-| `CRYPTO_IMPACT_SIMULATION` | Pre-trade impact sim vs LIVE L2 book (VWAP, slippage, fill probability) | **$0.075/call** | `{ "text": "simulate buy $25000 impact on AERO/USD" }` |
+| `CRYPTO_DISLOCATIONS` | Cross-venue market dislocation & spread arbitrage events | dynamic ($0.045) | `{ "text": "dislocations AERO/USD 2026-09-14" }` |
+| `CRYPTO_EXECUTION_LATENCY` | Benchmark cross-venue execution speed, venue latencies, and fill rates | dynamic ($0.075) | `{ "text": "latency benchmarks 2026-09-14" }` |
+| `CRYPTO_IMPACT_SIMULATION` | Pre-trade impact sim vs LIVE L2 book (VWAP, slippage, fill probability) | dynamic ($0.075) | `{ "text": "simulate buy $25000 impact on AERO/USD" }` |
+| `CRYPTO_SPREAD_CANDLES` | Fetch cross-venue CEX-DEX spread candles (OHLC) | dynamic ($0.015) | `{ "text": "spread candles AERO/USD 2026-09-14" }` |
+| `CRYPTO_COVERAGE` | Check active data coverage, supported pairs (13+ pairs), and date boundaries | Free | `{ "text": "coverage for AERO/USD" }` |
+
+### Modular Edge Utilities & Developer Tools
+| Action Name | Description | Price | Input Payload Example |
+| :--- | :--- | :--- | :--- |
+| `DEX_PRICE_SUMMARY` | Real-time DEX token price, volume, liquidity across chains | dynamic ($0.0015) | `{ "text": "USDC" }` |
+| `STEALTH_DOM_FETCH` | Headless edge web page fetch (HTML or clean Markdown) | dynamic ($0.004) | `{ "text": "https://example.com" }` |
+| `AIRGAP_PII_SCRUB` | Redact SSN, phone, email, ZIP via Workers AI | dynamic ($0.004) | `{ "text": "Call me at 555-0199" }` |
+| `DOMAIN_CHECK` | Query global RDAP registry for domain availability & nameservers | dynamic ($0.008) | `{ "text": "example.com" }` |
+| `IMAGE_OCR_SHRINK` | Vision OCR text and table extraction from images | dynamic ($0.008) | `{ "text": "https://..." }` |
 
 > ℹ️ Prices are set dynamically by the gateway's HTTP 402 challenge. Every action above maps 1:1 to a live `/api/v1/*` route in the gateway discovery document. All prices are per HTTP 402 micropayment and are settled automatically when `PAYER_PRIVATE_KEY` is set.
 
