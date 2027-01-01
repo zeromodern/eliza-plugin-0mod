@@ -15,17 +15,17 @@ Equip any autonomous Eliza agent with 7 battle-tested security, sanitization, an
 
 ## Pricing (x402-api v2 on Base USDC)
 
-> Live discovery & endpoint schemas: [`https://api.0mod.com/api/v1/discovery`](https://api.0mod.com/api/v1/discovery)
+> Prices are served dynamically at runtime via HTTP 402 `PAYMENT-REQUIRED` headers and the live discovery document at [`https://api.0mod.com/api/v1/discovery`](https://api.0mod.com/api/v1/discovery). No prices are hardcoded in this package.
 
-| Action | Endpoint | Price (USDC) | Description |
+| Action | Endpoint | Pricing | Description |
 | :--- | :--- | :--- | :--- |
-| `STEALTH_DOM_FETCH` | `POST /api/v1/stealth-dom` | **$0.002** | SSRF-validated edge fetch returning raw HTML or clean Markdown (up to 10,000 chars) |
-| `URL_MARKDOWN` | `POST /api/v1/url-markdown` | **$0.002** | Hybrid edge fetch + optional headless JS rendering to clean LLM-ready Markdown |
-| `AIRGAP_PII_SCRUB` | `POST /api/v1/airgap-scrub` | **$0.005** | PII/PCI redaction (SSN, cards, phone, email, ZIP) + single-pass security classifier injection guard |
-| `SAFE_FETCH` | `POST /api/v1/safe-fetch` | **$0.008** | SSRF-validated Markdown extraction + single-pass security classifier prompt-injection & trust scoring |
-| `IMAGE_OCR_SHRINK` | `POST /api/v1/image-ocr-shrink` | **$0.008** | Vision OCR-to-Markdown from public image URLs (~95% token savings) |
-| `DOMAIN_CHECK` | `POST /api/v1/domain-check` | **$0.015** | Composite RDAP/WHOIS, DoH SPF/DMARC, TLS/redirect probe, and inline decision engine risk scoring |
-| `CLEF_ROUTE` | `POST /api/v1/clef-route` | **$0.020** | Batch triage router powered by an inline decision engine (1–10 items, up to 16,000 input tokens) |
+| `STEALTH_DOM_FETCH` | `POST /api/v1/stealth-dom` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | SSRF-validated edge fetch returning raw HTML or clean Markdown (up to 10,000 chars) |
+| `URL_MARKDOWN` | `POST /api/v1/url-markdown` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | Hybrid edge fetch + optional headless JS rendering to clean LLM-ready Markdown |
+| `AIRGAP_PII_SCRUB` | `POST /api/v1/airgap-scrub` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | PII/PCI redaction (SSN, cards, phone, email, ZIP) + single-pass security classifier injection guard |
+| `SAFE_FETCH` | `POST /api/v1/safe-fetch` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | SSRF-validated Markdown extraction + single-pass security classifier prompt-injection & trust scoring |
+| `IMAGE_OCR_SHRINK` | `POST /api/v1/image-ocr-shrink` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | Vision OCR-to-Markdown from public image URLs (~95% token savings) |
+| `DOMAIN_CHECK` | `POST /api/v1/domain-check` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | Composite RDAP/WHOIS, DoH SPF/DMARC, TLS/redirect probe, and inline decision engine risk scoring |
+| `CLEF_ROUTE` | `POST /api/v1/clef-route` | Dynamic (HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery)) | Batch triage router powered by an inline decision engine (1–10 items, up to 16,000 input tokens) |
 
 ## Requirements
 

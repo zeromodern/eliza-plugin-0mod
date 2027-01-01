@@ -1,6 +1,6 @@
 {
   "name": "@zeromodern/eliza-plugin-0mod",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Zero-Trust Agent Firewall & Web Ingestion plugin for elizaOS — 7 x402 v2 tools on Base USDC",
   "main": "build/index.js",
   "module": "build/index.js",
