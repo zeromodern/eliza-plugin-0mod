@@ -1,12 +1,15 @@
 /**
  * Zero-Trust Agent Firewall & Web Ingestion Pipeline for elizaOS
  *
- * Demonstrates chaining @zeromodern/eliza-plugin-0mod v3.0.0 actions before
+ * Demonstrates chaining @zeromodern/eliza-plugin-0mod v3.0.1 actions before
  * untrusted external web content or user text reaches your agent's LLM:
- *   1. DOMAIN_CHECK     — verify counterparty domain risk ($0.015)
- *   2. SAFE_FETCH       — SSRF-validated Markdown + prompt-injection scoring ($0.008)
- *   3. AIRGAP_PII_SCRUB — redact PII/PCI + single-pass security classifier ($0.005)
- *   4. CLEF_ROUTE       — batch triage up to 10 items with an inline decision engine ($0.020)
+ *   1. DOMAIN_CHECK     — verify counterparty domain risk
+ *   2. SAFE_FETCH       — SSRF-validated Markdown + prompt-injection scoring
+ *   3. AIRGAP_PII_SCRUB — redact PII/PCI + single-pass security classifier
+ *   4. CLEF_ROUTE       — batch triage up to 10 items with an inline decision engine
+ *
+ * Pricing is dynamic — inspect live HTTP 402 PAYMENT-REQUIRED headers or
+ * https://api.0mod.com/api/v1/discovery for current amounts.
  *
  * Prerequisites:
  *   npm install @zeromodern/eliza-plugin-0mod viem

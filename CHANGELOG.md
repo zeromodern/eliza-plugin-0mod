@@ -1,3 +1,10 @@
+# [3.0.1](https://github.com/zeromodern/eliza-plugin-0mod/compare/v3.0.0...v3.0.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* remove all hardcoded price literals in favor of dynamic HTTP 402 `PAYMENT-REQUIRED` headers and live discovery (`https://api.0mod.com/api/v1/discovery`)
+
 # [1.5.0](https://github.com/zeromodern/eliza-plugin-0mod/compare/v1.4.0...v1.5.0) (2026-09-29)
 
 
