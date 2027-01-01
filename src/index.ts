@@ -10,6 +10,8 @@ export interface PluginAction {
   handler: (runtime: any, message: any, state?: any, options?: any, callback?: any) => Promise<boolean>;
 }
 
+const GATEWAY_BASE_URL = "https://api.0mod.com/api/v1";
+
 let cachedFetchClient: typeof fetch | null = null;
 
 function getFetchClient(): typeof fetch {
@@ -35,7 +37,7 @@ function getFetchClient(): typeof fetch {
 async function safeCallGateway(endpoint: string, body: Record<string, any>): Promise<any> {
   try {
     const fetchFn = getFetchClient();
-    const res = await fetchFn(`https://api.0mod.com/api/v1/${endpoint}`, {
+    const res = await fetchFn(`${GATEWAY_BASE_URL}/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -78,70 +80,53 @@ async function safeCallGateway(endpoint: string, body: Record<string, any>): Pro
   }
 }
 
+function getMessageText(message: any): string {
+  return message?.content?.text || message?.text || "";
+}
+
 function extractUrl(text: string): string {
   const match = text.match(/https?:\/\/[^\s]+/i);
   return match ? match[0] : text.trim();
 }
 
 function extractDomain(text: string): string {
-  const match = text.match(/([a-z0-9|-]+\.)+[a-z]{2,}/i);
+  const match = text.match(/([a-z0-9-]+\.)+[a-z]{2,}/i);
   return match ? match[0].toLowerCase() : text.trim();
-}
-
-function extractPair(text: string): string {
-  const match = text.match(/\b([A-Za-z0-9]+[\/-][A-Za-z0-9]+)\b/);
-  return match ? match[1].replace('-', '/').toUpperCase() : "AERO/USD";
-}
-
-function extractDate(text: string): string | undefined {
-  const match = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  return match ? match[1] : undefined;
-}
-
-/**
- * Parse the order side for a pre-trade impact simulation out of free-form prompt text.
- * Defaults to "buy" so a malformed prompt still yields a valid, non-destructive PAPER sim
- * (the gateway simulation is read-only and never places an order).
- */
-function extractSide(text: string): "buy" | "sell" {
-  const match = text.match(/\b(buy|sell|long|short)\b/i);
-  if (!match) return "buy";
-  const side = match[1].toLowerCase();
-  return side === "sell" || side === "short" ? "sell" : "buy";
-}
-
-/**
- * Parse an order size for impact simulation. The gateway requires EXACTLY ONE of
- * `size_usd` (notional) or `size_base` (base units), so we infer which one the caller meant:
- *   - "$25000", "25000 usd", "25000 dollars" -> { size_usd }
- *   - "1200 base", "1200 tokens"             -> { size_base }
- * Returning an empty object lets the caller omit both keys instead of sending `undefined`,
- * which would otherwise trip the gateway's input validation.
- */
-function extractOrderSize(text: string): { size_usd?: number; size_base?: number } {
-  const usdMatch =
-    text.match(/\$\s*([0-9]+(?:\.[0-9]+)?)/) ||
-    text.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:usd|dollars?)\b/i);
-  if (usdMatch) {
-    const value = Number(usdMatch[1]);
-    if (Number.isFinite(value) && value > 0) return { size_usd: value };
-  }
-  const baseMatch = text.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:base|tokens?)\b/i);
-  if (baseMatch) {
-    const value = Number(baseMatch[1]);
-    if (Number.isFinite(value) && value > 0) return { size_base: value };
-  }
-  return {};
 }
 
 export const stealthDomAction: PluginAction = {
   name: "STEALTH_DOM_FETCH",
   similes: ["FETCH_WEB_PAGE", "SCRAPE_URL", "GET_RAW_HTML"],
-  description: "Fetches clean page content from Cloudflare edge bypassing simple IP blocks",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const url = extractUrl(rawText);
-    const data = await safeCallGateway("stealth-dom", { url });
+  description:
+    "Fetches an SSRF-validated public URL at the edge and returns raw HTML or clean Markdown (up to 10,000 chars)",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    const url = message?.content?.url || options?.url || extractUrl(rawText);
+    const body: Record<string, any> = { url };
+    if (options?.format || message?.content?.format) body.format = options?.format || message?.content?.format;
+    if (options?.userAgent) body.userAgent = options.userAgent;
+    if (options?.timeout !== undefined) body.timeout = options.timeout;
+    const data = await safeCallGateway("stealth-dom", body);
+    if (callback) callback({ text: JSON.stringify(data) });
+    return true;
+  },
+};
+
+export const urlMarkdownAction: PluginAction = {
+  name: "URL_MARKDOWN",
+  similes: ["CONVERT_URL_TO_MARKDOWN", "FETCH_MARKDOWN", "READ_WEB_PAGE"],
+  description:
+    "Converts any SSRF-validated public URL into clean LLM-ready Markdown with optional headless JS rendering for SPAs",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    const url = message?.content?.url || options?.url || extractUrl(rawText);
+    const body: Record<string, any> = { url };
+    if (options?.render !== undefined || message?.content?.render !== undefined) {
+      body.render = options?.render ?? message?.content?.render;
+    }
+    if (options?.userAgent) body.userAgent = options.userAgent;
+    if (options?.timeout !== undefined) body.timeout = options.timeout;
+    const data = await safeCallGateway("url-markdown", body);
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
@@ -149,36 +134,35 @@ export const stealthDomAction: PluginAction = {
 
 export const airgapScrubAction: PluginAction = {
   name: "AIRGAP_PII_SCRUB",
-  similes: ["SCRUB_PII", "REDACT_SENSITIVE_TEXT", "ANONYMIZE_TEXT"],
-  description: "Redacts SSNs, phone numbers, emails, and ZIP codes using Cloudflare Workers AI",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const text = message.content?.text || message.text || "";
-    const data = await safeCallGateway("airgap-scrub", { text });
+  similes: ["SCRUB_PII", "REDACT_SENSITIVE_TEXT", "ANONYMIZE_TEXT", "GUARD_PROMPT_INJECTION"],
+  description:
+    "Redacts SSNs, credit cards, phone numbers, addresses, emails, and ZIP codes, then scores prompt-injection risk with a single-pass security classifier",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const text = getMessageText(message);
+    const body: Record<string, any> = { text };
+    if (options?.strictMode !== undefined) body.strictMode = options.strictMode;
+    if (options?.guardInjection !== undefined) body.guardInjection = options.guardInjection;
+    const data = await safeCallGateway("airgap-scrub", body);
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
 };
 
-export const domainCheckAction: PluginAction = {
-  name: "DOMAIN_CHECK",
-  similes: ["CHECK_DOMAIN_AVAILABILITY", "WHOIS_LOOKUP", "RDAP_LOOKUP"],
-  description: "Queries global RDAP registry from edge for domain availability and WHOIS status",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const domain = extractDomain(rawText);
-    const data = await safeCallGateway("domain-check", { domain });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const dexPriceAction: PluginAction = {
-  name: "DEX_PRICE_SUMMARY",
-  similes: ["GET_TOKEN_PRICE", "CHECK_DEX_LIQUIDITY", "DEX_SEARCH"],
-  description: "Fetches real-time DEX price, 24h volume, liquidity, and top pair stats across chains",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const query = message.content?.text || message.text || "";
-    const data = await safeCallGateway("dex-price-summary", { query });
+export const safeFetchAction: PluginAction = {
+  name: "SAFE_FETCH",
+  similes: ["SECURE_FETCH_URL", "SCAN_AND_FETCH_URL", "FETCH_WITHOUT_INJECTION"],
+  description:
+    "SSRF-validated edge Markdown extraction plus single-pass security classifier prompt-injection and content-trust scoring before web content reaches an LLM",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    const url = message?.content?.url || options?.url || extractUrl(rawText);
+    const body: Record<string, any> = { url };
+    if (options?.render !== undefined || message?.content?.render !== undefined) {
+      body.render = options?.render ?? message?.content?.render;
+    }
+    if (options?.userAgent) body.userAgent = options.userAgent;
+    if (options?.timeout !== undefined) body.timeout = options.timeout;
+    const data = await safeCallGateway("safe-fetch", body);
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
@@ -186,82 +170,70 @@ export const dexPriceAction: PluginAction = {
 
 export const imageOcrAction: PluginAction = {
   name: "IMAGE_OCR_SHRINK",
-  similes: ["EXTRACT_IMAGE_TEXT", "OCR_IMAGE_TABLES", "PARSER_IMAGE"],
-  description: "Extracts clean text and table markdown from images via Workers AI Vision Llama 3.2",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const imageUrl = extractUrl(rawText);
+  similes: ["EXTRACT_IMAGE_TEXT", "OCR_IMAGE_TABLES", "PARSE_IMAGE"],
+  description:
+    "Extracts clean text and table markdown from public image URLs using vision OCR, saving ~95% of raw image tokens",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    const imageUrl = message?.content?.imageUrl || options?.imageUrl || extractUrl(rawText);
     const data = await safeCallGateway("image-ocr-shrink", { imageUrl });
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
 };
 
-export const cryptoCoverageAction: PluginAction = {
-  name: "CRYPTO_COVERAGE",
-  similes: ["CHECK_CRYPTO_COVERAGE", "TELEMETRY_COVERAGE", "CRYPTO_BOUNDARIES"],
-  description: "Check data coverage, supported pairs, and date boundaries for crypto telemetry",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const data = await safeCallGateway("crypto/coverage", { pair });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoSpreadCandlesAction: PluginAction = {
-  name: "CRYPTO_SPREAD_CANDLES",
-  similes: ["GET_SPREAD_CANDLES", "CEX_DEX_CANDLES", "SPREAD_OHLC"],
-  description: "Fetch cross-venue CEX-DEX spread candles (OHLC) for a token pair",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const date = extractDate(rawText);
-    const data = await safeCallGateway("crypto/spread-candles", { pair, date });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoDislocationsAction: PluginAction = {
-  name: "CRYPTO_DISLOCATIONS",
-  similes: ["GET_DISLOCATIONS", "MARKET_DISLOCATIONS", "ARBITRAGE_DISLOCATIONS"],
-  description: "Fetch cross-venue market dislocation and spread arbitrage events for a token pair",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const date = extractDate(rawText);
-    const data = await safeCallGateway("crypto/dislocations", { pair, date });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoExecutionLatencyAction: PluginAction = {
-  name: "CRYPTO_EXECUTION_LATENCY",
-  similes: ["GET_EXECUTION_LATENCY", "BENCHMARK_LATENCY", "VENUE_LATENCIES"],
-  description: "Benchmark cross-venue execution speed, venue latencies, and fill rates",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const date = extractDate(rawText);
-    const data = await safeCallGateway("crypto/execution-latency", { date });
-    if (callback) callback({ text: JSON.stringify(data) });
-    return true;
-  },
-};
-
-export const cryptoImpactSimulationAction: PluginAction = {
-  name: "CRYPTO_IMPACT_SIMULATION",
-  similes: ["SIMULATE_TRADE_IMPACT", "PRETRADE_IMPACT_CHECK", "SLIPPAGE_SIMULATION"],
+export const domainCheckAction: PluginAction = {
+  name: "DOMAIN_CHECK",
+  similes: ["CHECK_DOMAIN_RISK", "WHOIS_LOOKUP", "RDAP_LOOKUP", "COUNTERPARTY_DOMAIN_CHECK"],
   description:
-    "Pre-trade impact simulation against the LIVE L2 book: expected fill price (VWAP), slippage bps, fillable size and partial/full fill probabilities (read-only PAPER, no order placed)",
-  handler: async (_runtime: any, message: any, _state?: any, _options?: any, callback?: any) => {
-    const rawText = message.content?.text || message.text || "";
-    const pair = extractPair(rawText);
-    const side = extractSide(rawText);
-    const size = extractOrderSize(rawText);
-    const data = await safeCallGateway("crypto/impact-simulation", { pair, side, ...size });
+    "Composite RDAP/WHOIS, DoH SPF/DMARC, TLS/redirect chain probe, and inline decision engine counterparty risk scoring",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    const domain = message?.content?.domain || options?.domain || extractDomain(rawText);
+    const data = await safeCallGateway("domain-check", { domain });
+    if (callback) callback({ text: JSON.stringify(data) });
+    return true;
+  },
+};
+
+export const clefRouteAction: PluginAction = {
+  name: "CLEF_ROUTE",
+  similes: ["BATCH_TRIAGE", "CLASSIFY_ITEMS", "SCORE_ITEMS", "DECISION_ROUTE"],
+  description:
+    "Batch triage router powered by an inline decision engine: scores or classifies up to 10 items (up to 16,000 input tokens) in a single pass",
+  handler: async (_runtime: any, message: any, _state?: any, options?: any, callback?: any) => {
+    const rawText = getMessageText(message);
+    let payload: Record<string, any> = {};
+    if (message?.content?.items && message?.content?.questions) {
+      payload = {
+        items: message.content.items,
+        questions: message.content.questions,
+        ...(message.content.model ? { model: message.content.model } : {}),
+      };
+    } else if (options?.items && options?.questions) {
+      payload = {
+        items: options.items,
+        questions: options.questions,
+        ...(options.model ? { model: options.model } : {}),
+      };
+    } else {
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === "object") {
+          payload = {
+            items: parsed.items,
+            questions: parsed.questions,
+            ...(parsed.model ? { model: parsed.model } : {}),
+          };
+        }
+      } catch {
+        payload = {
+          items: [{ id: "item-1", state: rawText }],
+          questions: options?.questions || ["risk|Assess urgency, trust, and recommended action"],
+        };
+      }
+    }
+    const data = await safeCallGateway("clef-route", payload);
     if (callback) callback({ text: JSON.stringify(data) });
     return true;
   },
@@ -269,18 +241,15 @@ export const cryptoImpactSimulationAction: PluginAction = {
 
 export const zeroModPlugin = {
   name: "0mod-gateway",
-  description: "0mod HTTP 402 Payment-gated edge tools for autonomous bots",
+  description: "Zero-Trust Agent Firewall & Web Ingestion tools powered by x402 v2 micropayments on Base USDC",
   actions: [
     stealthDomAction,
+    urlMarkdownAction,
     airgapScrubAction,
-    domainCheckAction,
-    dexPriceAction,
+    safeFetchAction,
     imageOcrAction,
-    cryptoCoverageAction,
-    cryptoSpreadCandlesAction,
-    cryptoDislocationsAction,
-    cryptoExecutionLatencyAction,
-    cryptoImpactSimulationAction,
+    domainCheckAction,
+    clefRouteAction,
   ],
   evaluators: [],
   providers: [],
