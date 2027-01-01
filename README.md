@@ -2,21 +2,35 @@
 
 [![npm](https://img.shields.io/npm/v/@zeromodern/eliza-plugin-0mod?style=flat-square)](https://www.npmjs.com/package/@zeromodern/eliza-plugin-0mod) [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=flat-square)](https://www.typescriptlang.org/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-[ElizaOS](https://github.com/elizaos/eliza) plugin delivering **institutional CEX-DEX crypto arbitrage and real-time execution telemetry** alongside modular edge developer tools as autonomous Eliza bot actions. Per-call micropayments are settled on Base USDC via HTTP 402.
+**Zero-Trust Agent Firewall & Web Ingestion for [elizaOS](https://github.com/elizaos/eliza).**
 
-## Wallet & Network Prerequisites
+Equip any autonomous Eliza agent with 7 battle-tested security, sanitization, and web-ingestion actions backed by [0mod](https://0mod.com) x402-api v2 — no API keys, no subscriptions, pay-per-call in USDC on Base (`eip155:8453`) via HTTP 402.
 
-0mod gateway utilities use **x402 HTTP 402 micropayments** on Base EVM:
-- **Network:** Base Mainnet (`eip155:8453`)
-- **Asset:** USDC on Base
-- **Environment Variable:** `PAYER_PRIVATE_KEY=0x...` (or `EVM_PRIVATE_KEY` / `X402_PRIVATE_KEY`)
+## Why @zeromodern/eliza-plugin-0mod?
 
-When `PAYER_PRIVATE_KEY` is present in your bot's environment, actions transparently sign payment authorizations and execute with zero manual intervention.
+- **Zero-trust before the LLM:** Defend against indirect prompt injection, PII/PCI leakage, and SSRF before untrusted web content ever hits your context window.
+- **Token-efficient ingestion:** Convert noisy HTML, JS-heavy SPAs, and images into compact, LLM-ready Markdown (saving up to ~95% of raw image tokens).
+- **Single-pass security classifier & inline decision engine:** Score injection risk, content trust, counterparty domains, and batch triage up to 10 items in one pass.
+- **Zero-friction x402 v2 billing:** Automatic HTTP 402 micropayment signing when `PAYER_PRIVATE_KEY` is configured — no dashboards or static secrets to rotate.
+
+## Pricing (x402-api v2 on Base USDC)
+
+> Live discovery & endpoint schemas: [`https://api.0mod.com/api/v1/discovery`](https://api.0mod.com/api/v1/discovery)
+
+| Action | Endpoint | Price (USDC) | Description |
+| :--- | :--- | :--- | :--- |
+| `STEALTH_DOM_FETCH` | `POST /api/v1/stealth-dom` | **$0.002** | SSRF-validated edge fetch returning raw HTML or clean Markdown (up to 10,000 chars) |
+| `URL_MARKDOWN` | `POST /api/v1/url-markdown` | **$0.002** | Hybrid edge fetch + optional headless JS rendering to clean LLM-ready Markdown |
+| `AIRGAP_PII_SCRUB` | `POST /api/v1/airgap-scrub` | **$0.005** | PII/PCI redaction (SSN, cards, phone, email, ZIP) + single-pass security classifier injection guard |
+| `SAFE_FETCH` | `POST /api/v1/safe-fetch` | **$0.008** | SSRF-validated Markdown extraction + single-pass security classifier prompt-injection & trust scoring |
+| `IMAGE_OCR_SHRINK` | `POST /api/v1/image-ocr-shrink` | **$0.008** | Vision OCR-to-Markdown from public image URLs (~95% token savings) |
+| `DOMAIN_CHECK` | `POST /api/v1/domain-check` | **$0.015** | Composite RDAP/WHOIS, DoH SPF/DMARC, TLS/redirect probe, and inline decision engine risk scoring |
+| `CLEF_ROUTE` | `POST /api/v1/clef-route` | **$0.020** | Batch triage router powered by an inline decision engine (1–10 items, up to 16,000 input tokens) |
 
 ## Requirements
 
 - Node.js >= 18
-- npm >= 9
+- A Base Mainnet (`eip155:8453`) wallet funded with USDC for x402 micropayments
 
 ## Install
 
@@ -24,128 +38,73 @@ When `PAYER_PRIVATE_KEY` is present in your bot's environment, actions transpare
 npm install @zeromodern/eliza-plugin-0mod
 ```
 
-## Setup & Usage
+## Copy-Paste Setup
 
-### 1. Register Plugin in Eliza Character Config
-
-Add the plugin to your ElizaOS character JSON file:
+### 1. Register in your elizaOS character config
 
 ```json
 {
-  "name": "MyAgent",
+  "name": "FirewallAgent",
   "plugins": ["@zeromodern/eliza-plugin-0mod"]
 }
 ```
 
-### 2. Environment Configuration
-
-Set your wallet private key in your `.env` file:
+### 2. Set your payer key in `.env`
 
 ```env
-PAYER_PRIVATE_KEY=0x_your_private_key_here
+PAYER_PRIVATE_KEY=0x_your_base_wallet_private_key
 ```
 
-### 3. Programmatic Usage Example
+(`EVM_PRIVATE_KEY` and `X402_PRIVATE_KEY` are also supported.)
+
+### 3. Call an action programmatically
 
 ```typescript
-import { zeroModPlugin, domainCheckAction } from "@zeromodern/eliza-plugin-0mod";
+import { safeFetchAction, airgapScrubAction } from "@zeromodern/eliza-plugin-0mod";
 
-// The plugin automatically handles x402 payment signing when PAYER_PRIVATE_KEY is set in process.env
-const result = await domainCheckAction.handler(
-  runtime,
-  { content: { text: "check domain example.com" } },
-  state,
-  options,
-  (response) => {
-    console.log("Domain Check Output:", response.text);
-  }
-);
-```
-
-## Practical Real-World Example: Autonomous DeFi Swap Guard ($1k/mo Execution Feed Alternative)
-
-DeFi agents executing swaps on Base (Aerodrome, Uniswap) are vulnerable to toxic price divergence and MEV sandwiching. Traditional institutional execution protection feeds cost $1,000+/month.
-
-Using `@zeromodern/eliza-plugin-0mod`, an agent can inspect live CEX-DEX spread candles and dislocation ticks via dynamic HTTP 402 micropayments on Base (see [api.0mod.com](https://api.0mod.com) for live pricing) prior to execution, halting or adjusting limit orders if adverse spread conditions are active.
-
-See [`examples/dislocation_swap_guard.ts`](./examples/dislocation_swap_guard.ts) for the full runnable script.
-
-
-## Available Actions
-
-> 💡 **Pricing**: For live per-call pricing and endpoint status across all actions, visit [api.0mod.com](https://api.0mod.com) or fetch `https://api.0mod.com/api/v1/discovery`.
-
-### Institutional Crypto Telemetry & Execution Analytics
-| Action Name | Description | Price | Input Payload Example |
-| :--- | :--- | :--- | :--- |
-| `CRYPTO_DISLOCATIONS` | Cross-venue market dislocation & spread arbitrage events | dynamic ($0.045) | `{ "text": "dislocations AERO/USD 2026-09-14" }` |
-| `CRYPTO_EXECUTION_LATENCY` | Benchmark cross-venue execution speed, venue latencies, and fill rates | dynamic ($0.075) | `{ "text": "latency benchmarks 2026-09-14" }` |
-| `CRYPTO_IMPACT_SIMULATION` | Pre-trade impact sim vs LIVE L2 book (VWAP, slippage, fill probability) | dynamic ($0.075) | `{ "text": "simulate buy $25000 impact on AERO/USD" }` |
-| `CRYPTO_SPREAD_CANDLES` | Fetch cross-venue CEX-DEX spread candles (OHLC) | dynamic ($0.015) | `{ "text": "spread candles AERO/USD 2026-09-14" }` |
-| `CRYPTO_COVERAGE` | Check active data coverage, supported pairs (13+ pairs), and date boundaries | Free | `{ "text": "coverage for AERO/USD" }` |
-
-### Modular Edge Utilities & Developer Tools
-| Action Name | Description | Price | Input Payload Example |
-| :--- | :--- | :--- | :--- |
-| `DEX_PRICE_SUMMARY` | Real-time DEX token price, volume, liquidity across chains | dynamic ($0.0015) | `{ "text": "USDC" }` |
-| `STEALTH_DOM_FETCH` | Headless edge web page fetch (HTML or clean Markdown) | dynamic ($0.004) | `{ "text": "https://example.com" }` |
-| `AIRGAP_PII_SCRUB` | Redact SSN, phone, email, ZIP via Workers AI | dynamic ($0.004) | `{ "text": "Call me at 555-0199" }` |
-| `DOMAIN_CHECK` | Query global RDAP registry for domain availability & nameservers | dynamic ($0.008) | `{ "text": "example.com" }` |
-| `IMAGE_OCR_SHRINK` | Vision OCR text and table extraction from images | dynamic ($0.008) | `{ "text": "https://..." }` |
-
-> ℹ️ Prices are set dynamically by the gateway's HTTP 402 challenge. Every action above maps 1:1 to a live `/api/v1/*` route in the gateway discovery document. All prices are per HTTP 402 micropayment and are settled automatically when `PAYER_PRIVATE_KEY` is set.
-
-### Usage Example: `CRYPTO_IMPACT_SIMULATION`
-
-Pre-flight every swap: ask the gateway what a hypothetical order would actually do to the live L2 book *before* touching custody. `executable: false` (or a low `fill_ratio`) means the order would sweep too deep and should be resized.
-
-```typescript
-import { zeroModPlugin } from "@zeromodern/eliza-plugin-0mod";
-
-const action = zeroModPlugin.actions.find(a => a.name === "CRYPTO_IMPACT_SIMULATION")!;
-
-// "buy" + "$25000" are parsed into { side: "buy", size_usd: 25000 } by the action's handler.
-await action.handler(
+// Fetch & score a URL for prompt injection before passing it to your LLM
+await safeFetchAction.handler(
   {},
-  { content: { text: "simulate buy $25000 impact on AERO/USD" } },
+  { content: { text: "https://example.com" } },
   undefined,
   undefined,
-  (response: any) => {
-    const sim = JSON.parse(response.text);
-    console.log(`VWAP ${sim.expected_fill_price} · slippage ${sim.slippage_bps} bps · fill ratio ${sim.fill_ratio}`);
-    if (!sim.executable || sim.fill_ratio < 0.9) {
-      throw new Error(`Order too large: only ${sim.fillable_size_usd} USD fillable. Resize before executing.`);
+  (response) => {
+    const page = JSON.parse(response.text);
+    if (page.recommended_action !== "allow") {
+      throw new Error(`Blocked untrusted page: ${page.attack_vector}`);
     }
+    console.log("Safe Markdown:", page.markdown);
+  }
+);
+
+// Redact sensitive fields and guard against prompt injection
+await airgapScrubAction.handler(
+  {},
+  { content: { text: "Call me at 555-0199 or email user@example.com" } },
+  undefined,
+  undefined,
+  (response) => {
+    console.log("Scrubbed:", JSON.parse(response.text).scrubbed);
   }
 );
 ```
 
+### Full Pipeline Example
 
-## Ecosystem Packages
+See [`examples/safe_ingestion_pipeline.ts`](./examples/safe_ingestion_pipeline.ts) for an end-to-end Zero-Trust ingestion pipeline chaining `DOMAIN_CHECK`, `SAFE_FETCH`, `AIRGAP_PII_SCRUB`, and `CLEF_ROUTE`.
 
-- 🤖 **MCP Server (Any AI Agent):** [`@zeromodern/mcp-server-0mod`](https://github.com/zeromodern/mcp-server-0mod)
-- 🟣 **ElizaOS Plugin:** [`@zeromodern/eliza-plugin-0mod`](https://github.com/zeromodern/eliza-plugin-0mod)
-- 🔵 **Coinbase AgentKit Provider:** [`@zeromodern/agentkit-provider-0mod`](https://github.com/zeromodern/agentkit-provider-0mod)
-- ⚡️ **Live Gateway Service:** [api.0mod.com](https://api.0mod.com)
+## Upgrading from v2.x
 
-## Troubleshooting
+v3.0.0 removes all retired legacy actions to align strictly with the 7 live x402-api v2 SKUs. Use `SAFE_FETCH`, `URL_MARKDOWN`, `STEALTH_DOM_FETCH`, `AIRGAP_PII_SCRUB`, `IMAGE_OCR_SHRINK`, `DOMAIN_CHECK`, and `CLEF_ROUTE`.
 
-- **Actions not loading:** Verify the plugin string matches exactly: `"@zeromodern/eliza-plugin-0mod"` in your character config.
-- **Payment / Auth errors:** Ensure `PAYER_PRIVATE_KEY` is set with a valid Base EVM private key holding a USDC balance for x402 micropayments.
+## Build More with 0mod
 
-## Release Process
+Need direct HTTP access, enterprise rate limits, custom security policies, or multi-agent billing across your stack?
 
-Releases are cut manually by the owner via a **GitHub Release**. Creating the
-Release publishes to npm; the owner chooses the major/minor/patch bump. Pushing
-to `master` does **not** publish or create tags.
-
-1. `npm version major|minor|patch` (updates `package.json` / `package-lock.json`, creates the `vX.Y.Z` commit + tag).
-2. `git push origin master --follow-tags`.
-3. Create a GitHub Release on the matching `vX.Y.Z` tag.
-4. [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) verifies the tag matches `package.json` and runs `npm publish --access public --provenance` **exactly once**.
-
-See [RELEASING.md](./RELEASING.md) for full details, including the required
-`NPM_TOKEN` GitHub secret.
+- **Live Gateway & Discovery:** [https://api.0mod.com](https://api.0mod.com)
+- **Platform, Docs & Plans:** [https://0mod.com](https://0mod.com)
+- **MCP Server:** [`@zeromodern/mcp-server-0mod`](https://github.com/zeromodern/mcp-server-0mod)
+- **Coinbase AgentKit Provider:** [`@zeromodern/agentkit-provider-0mod`](https://github.com/zeromodern/agentkit-provider-0mod)
 
 ## License
 

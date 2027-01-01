@@ -1,7 +1,7 @@
 {
   "name": "@zeromodern/eliza-plugin-0mod",
-  "version": "2.0.1",
-  "description": "ElizaOS plugin that exposes 0mod API Gateway tools as Eliza actions",
+  "version": "3.0.0",
+  "description": "Zero-Trust Agent Firewall & Web Ingestion plugin for elizaOS — 7 x402 v2 tools on Base USDC",
   "main": "build/index.js",
   "module": "build/index.js",
   "types": "build/index.d.ts",
@@ -32,7 +32,11 @@
     "x402",
     "http-402",
     "0mod",
-    "ai-agent-tools"
+    "ai-agent-tools",
+    "agent-firewall",
+    "prompt-injection",
+    "pii-redaction",
+    "web-ingestion"
   ],
   "author": "0mod <https://api.0mod.com>",
   "license": "MIT",
